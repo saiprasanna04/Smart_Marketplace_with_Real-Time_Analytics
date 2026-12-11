@@ -1,0 +1,19 @@
+session,algorithm,baseline,input_size,median_time_ms,baseline_median_ms,operations,memory_estimate_bytes,baseline_memory_bytes,accuracy_error,correctness
+13,BloomFilter,Python set membership,1000,12.4128,0.0913,2256,2026,82984,0.015625,true
+14,HyperLogLog,exact visitor set,1000,1.7907,0.041,1000,1612,59984,0.06425045,true
+15,CountMinSketch,exact Counter,1000,11.4312,0.2061,1500,21643,37990,2,true
+16,TDigest,exact sorted quantiles,1000,1.4059,0.1069,1003,26480,32856,0.00083787,true
+18,Misra-Gries + Space-Saving,exact Counter,1000,1.7404,0.1555,2000,3445,8466,0.0,true
+13,BloomFilter,Python set membership,10000,105.4841,1.0554,20256,12777,1024504,0.01171875,true
+14,HyperLogLog,exact visitor set,10000,19.8582,0.7276,10000,1580,794504,0.03609363,true
+15,CountMinSketch,exact Counter,10000,86.9102,1.5489,10500,21611,37990,20,true
+16,TDigest,exact sorted quantiles,10000,11.9607,1.4766,10003,43688,325176,0.00090527,true
+18,Misra-Gries + Space-Saving,exact Counter,10000,17.5755,1.5204,20000,3822,9178,0.0,true
+13,BloomFilter,Python set membership,100000,1623.8745,26.8798,200256,120577,9194520,0.00390625,true
+14,HyperLogLog,exact visitor set,100000,249.6152,11.9528,100000,1548,4797368,0.0506911,true
+15,CountMinSketch,exact Counter,100000,1381.972,22.3632,100500,40171,37990,200,true
+16,TDigest,exact sorted quantiles,100000,193.3352,40.6443,100003,63108,3200984,0.0004296,true
+18,Misra-Gries + Space-Saving,exact Counter,100000,287.9367,22.4079,200000,3756,11082,0.0,true
+17,MinHash-LSH-SimHash,exact all-pairs Jaccard,32,58.9491,27.7952,496,344702,6691,0.0,true
+17,MinHash-LSH-SimHash,exact all-pairs Jaccard,128,270.9935,106.0224,8128,766752,23794,0.0,true
+17,MinHash-LSH-SimHash,exact all-pairs Jaccard,256,548.8709,233.8415,32640,1591408,46518,0.0,true

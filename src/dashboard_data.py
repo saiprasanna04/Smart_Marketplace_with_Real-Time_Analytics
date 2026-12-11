@@ -12,6 +12,7 @@ from src.dashboard_content import build_roadmap
 from src.dynamic_buffer import DynamicEventBuffer
 from src.fingerprint import FingerprintIndex
 from src.phase2_services import build_phase2_payload
+from src.phase3_services import build_phase3_payload
 from src.session1 import (
     DEMO_PRICE_LIMIT,
     RAM_EXTERNAL_MEMORY_ASSUMPTIONS,
@@ -163,6 +164,18 @@ def _report_files() -> list[dict[str, str]]:
             "kind": "Test results",
             "description": "Full Python and cart test totals, syntax checks, live acceptance checks, and benchmark validation.",
         },
+        {
+            "label": "CO3 Phase 3 implementation and results",
+            "path": "CO3/README.md",
+            "kind": "Session and benchmark report",
+            "description": "Sessions 13–18 algorithms, accuracy checks, limitations, run instructions, and local benchmark results.",
+        },
+        {
+            "label": "CO3 benchmark results",
+            "path": "CO3/benchmark_results.csv",
+            "kind": "Benchmark evidence",
+            "description": "Measured Phase 3 algorithm timings, memory estimates, approximation errors, and exact-oracle checks at multiple sizes.",
+        },
     ]
     phase2_sessions = [
         {
@@ -187,6 +200,17 @@ def _phase2_benchmarks() -> list[dict[str, str]]:
         return []
 
 
+def _phase3_benchmarks() -> list[dict[str, str]]:
+    path = PROJECT_ROOT / "CO3" / "benchmark_results.csv"
+    if not path.exists():
+        return []
+    try:
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            return list(csv.DictReader(handle))
+    except (OSError, csv.Error):
+        return []
+
+
 def build_dashboard_payload(benchmark_trials: int = 7) -> dict[str, Any]:
     """Build dashboard data from the current files and executed algorithms."""
     hand_trace = load_catalogue(HAND_TRACE_PATH)
@@ -197,12 +221,19 @@ def build_dashboard_payload(benchmark_trials: int = 7) -> dict[str, Any]:
     search_results, search_counts = linear_search_in_stock_below_price(
         hand_trace, DEMO_PRICE_LIMIT
     )
-    phase2 = build_phase2_payload(products=load_catalogue())
+    catalogue = load_catalogue()
+    phase2 = build_phase2_payload(products=catalogue)
     phase2["benchmarks"] = _phase2_benchmarks()
+    phase3 = build_phase3_payload(products=catalogue)
+    phase3["benchmarks"] = _phase3_benchmarks()
     completion_checks = {
         session_number: bool(phase2[f"session{session_number}"]["acceptance_passed"])
         for session_number in range(7, 13)
     }
+    completion_checks.update({
+        session_number: bool(phase3[f"session{session_number}"]["acceptance_passed"])
+        for session_number in range(13, 19)
+    })
     roadmap = build_roadmap(completion_checks)
     total_sessions = sum(len(phase["sessions"]) for phase in roadmap)
     completed_sessions = sum(
@@ -220,15 +251,16 @@ def build_dashboard_payload(benchmark_trials: int = 7) -> dict[str, Any]:
             "total_sessions": total_sessions,
             "completed_sessions": completed_sessions,
             "completion_percent": round(completed_sessions / total_sessions * 100, 1),
-            "current_phase": 2,
+            "current_phase": 3,
             "milestone": {
-                "name": "M2 · Advanced Data Structures",
-                "status": "Complete" if all(completion_checks.values()) else "Active",
-                "note": "Sessions 1–12 are complete when their live acceptance checks pass; Phases 3–6 remain upcoming.",
+                "name": "M3 · Probabilistic Data Structures",
+                "status": "Complete" if phase3["acceptance_passed"] else "Active",
+                "note": "Sessions 13–18 are connected to catalogue and marketplace analytics with live acceptance checks.",
             },
         },
         "roadmap": roadmap,
         "phase2": phase2,
+        "phase3": phase3,
         "catalogue": {
             "hand_trace_count": len(hand_trace),
             "large_catalogue_count": len(catalogue_1000),

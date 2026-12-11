@@ -48,7 +48,8 @@ Product records load from `data/products.csv`. Admin changes are saved as versio
 
 - Sessions 1–6 are preserved with their existing implementations, tests, and M1 evidence.
 - Sessions 7–12 have local implementations and focused oracle tests. Workspace status is based on live acceptance checks.
-- Sessions 13–36 remain upcoming. Their curriculum details have not been added.
+- Sessions 13–18 implement Bloom filters, HyperLogLog, Count-Min Sketch, t-digest, MinHash/LSH/SimHash, and heavy hitters. Their results are integrated into the admin analytics and session workspace.
+- Sessions 19–36 are outside this Phase 3 implementation.
 - Session 7–12 requirements in the supplied project brief were used. The separately referenced official PDF was not available in the attachment files in this workspace.
 
 ### Session 7–12 implementations
@@ -136,6 +137,7 @@ python main.py --category Electronics --max-price 100 --min-stock 1
 ## Main folders
 
 - `src/` — catalogue, marketplace, Session 1–12 algorithms, and integrated data services
+- `CO3/` — Phase 3 Session 13–18 algorithms, one consolidated README, and benchmark results
 - `tests/` — Python correctness and integration tests plus Node cart tests
 - `benchmarks/` — reproducible Phase 1/2 experiment scripts and deterministic fixture generation
 - `data/` — local products, simulated events, Session 1 fixtures, and runtime demo state

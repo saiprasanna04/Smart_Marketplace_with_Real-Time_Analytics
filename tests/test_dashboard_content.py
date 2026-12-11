@@ -15,7 +15,8 @@ class DashboardContentTests(unittest.TestCase):
         self.assertEqual(sum(len(phase["sessions"]) for phase in roadmap), 36)
         self.assertEqual(roadmap[0]["status"], "completed")
         self.assertEqual(roadmap[1]["status"], "completed")
-        self.assertTrue(all(phase["status"] == "upcoming" for phase in roadmap[2:]))
+        self.assertEqual(roadmap[2]["status"], "completed")
+        self.assertTrue(all(phase["status"] == "upcoming" for phase in roadmap[3:]))
         self.assertEqual(self.payload["project"]["total_sessions"], 36)
         self.assertEqual(
             [session["title"] for session in roadmap[0]["sessions"]],
@@ -42,10 +43,18 @@ class DashboardContentTests(unittest.TestCase):
             for number in range(7, 13)
         ))
 
-    def test_sessions_13_through_36_remain_upcoming(self) -> None:
-        later = [session for phase in self.payload["roadmap"][2:] for session in phase["sessions"]]
-        self.assertEqual(len(later), 24)
+    def test_phase3_sessions_have_live_acceptance_checks(self) -> None:
+        phase3 = self.payload["roadmap"][2]
+        self.assertEqual(phase3["title"], "Probabilistic Data Structures")
+        self.assertTrue(all(session["status"] == "completed" for session in phase3["sessions"]))
+        self.assertTrue(all(self.payload["phase3"][f"session{number}"]["acceptance_passed"] for number in range(13, 19)))
+        self.assertTrue(self.payload["phase3"]["acceptance_passed"])
+
+    def test_sessions_19_through_36_are_outside_phase3_scope(self) -> None:
+        later = [session for phase in self.payload["roadmap"][3:] for session in phase["sessions"]]
+        self.assertEqual(len(later), 18)
         self.assertTrue(all(session["status"] == "upcoming" for session in later))
+        self.assertEqual(self.payload["project"]["current_phase"], 3)
 
     def test_live_session1_benchmarks_use_all_required_sizes(self) -> None:
         rows = self.payload["session1"]["benchmarks"]

@@ -298,6 +298,90 @@ SESSION_DETAILS: dict[int, dict[str, object]] = {
         "test_files": ["tests/test_session12.py"],
         "source": "User-provided Session 12 requirements; official curriculum PDF was not present in the attachments.",
     },
+    13: {
+        "title": "Session 13: Bloom filters for catalogue membership",
+        "description": "Precheck product IDs with a compact filter and quantify false positives against the exact catalogue.",
+        "objective": "Build a no-false-negative membership filter and measure its memory and empirical false-positive rate.",
+        "implementation": "A double-hashed bit-vector Bloom filter is cached per catalogue version before exact product detail lookup.",
+        "concepts": ["Bit vectors", "Double hashing", "False-positive probability", "Exact confirmation"],
+        "tasks": ["Insert current catalogue IDs.", "Check present and absent IDs.", "Compare with an exact set and report memory and false positives."],
+        "acceptance": ["Inserted IDs are never rejected.", "False-positive rate and theoretical estimate are reported.", "Product lookup still confirms positive matches exactly."],
+        "deliverables": ["CO3/Session_13_Bloom_Filters/bloom_filter.py", "tests/test_session13.py", "benchmarks/benchmark_co3.py"],
+        "module": "Module 3: Probabilistic Data Structures",
+        "complexity": "O(k) insertion and lookup, O(m) bits; k is the hash count and m is the bit count.",
+        "test_files": ["tests/test_session13.py"],
+        "source": "User-provided Phase 3 requirements in the pasted project request.",
+    },
+    14: {
+        "title": "Session 14: HyperLogLog visitor estimates",
+        "description": "Estimate distinct anonymous visitors from marketplace activity using fixed register storage.",
+        "objective": "Compare an HLL estimate with the exact unique-ID count and explain its error range.",
+        "implementation": "A 64-bit hash selects one of 256 registers; small-cardinality linear counting corrects the raw estimate.",
+        "concepts": ["Hash registers", "Leading-zero rank", "Harmonic mean", "Small-range correction"],
+        "tasks": ["Stream anonymous IDs from data/events.csv.", "Compare estimated and exact cardinality.", "Measure sketch storage against an exact set."],
+        "acceptance": ["Repeated IDs do not increase the exact count.", "The estimate is within the declared sample tolerance.", "Register storage remains fixed as events grow."],
+        "deliverables": ["CO3/Session_14_HyperLogLog/hyperloglog.py", "tests/test_session14.py", "benchmarks/benchmark_co3.py"],
+        "module": "Module 3: Probabilistic Data Structures",
+        "complexity": "O(1) expected update time and O(2^p) registers; relative standard error is approximately 1.04/sqrt(2^p).",
+        "test_files": ["tests/test_session14.py"],
+        "source": "User-provided Phase 3 requirements in the pasted project request.",
+    },
+    15: {
+        "title": "Session 15: Count-Min Sketch event frequencies",
+        "description": "Estimate repeated search-query and product-event frequencies with bounded counter tables.",
+        "objective": "Count queries and product events approximately, then compare top items with exact counters.",
+        "implementation": "Independent seeded hashes update a depth-by-width table; the minimum row count estimates each frequency.",
+        "concepts": ["Count-min table", "Hash collisions", "Additive error", "Failure probability"],
+        "tasks": ["Count normalized search queries and product view/purchase events.", "Compare top estimates with exact Counters.", "Report dimensions, memory, and error bounds."],
+        "acceptance": ["Estimates do not undercount inserted events.", "Top-item error is checked against the configured additive bound.", "Product counts are clearly identified as view/purchase popularity because searches do not log result IDs."],
+        "deliverables": ["CO3/Session_15_Count_Min_Sketch/count_min_sketch.py", "tests/test_session15.py", "benchmarks/benchmark_co3.py"],
+        "module": "Module 3: Probabilistic Data Structures",
+        "complexity": "O(d) update and query; storage O(wd), with epsilon=e/w and failure probability at most exp(-d).",
+        "test_files": ["tests/test_session15.py"],
+        "source": "User-provided Phase 3 requirements in the pasted project request.",
+    },
+    16: {
+        "title": "Session 16: t-digest search latency percentiles",
+        "description": "Summarize measured search-call latency and compare approximate p50, p95, and p99 with exact quantiles.",
+        "objective": "Keep a compact centroid summary and inspect its tail-percentile accuracy and memory use.",
+        "implementation": "The t-digest merges nearby weighted centroids with a tail-sensitive size limit; admin metrics use live request timings or measured event-query replays.",
+        "concepts": ["Centroids", "Weighted rank", "Tail resolution", "Streaming compression"],
+        "tasks": ["Measure local search calls.", "Estimate p50, p95, and p99.", "Compare against sorted exact samples and report centroid storage."],
+        "acceptance": ["Percentiles match the exact oracle within the stated fixture tolerance.", "Centroid count and memory are reported.", "The source distinguishes live request samples from local replay samples."],
+        "deliverables": ["CO3/Session_16_T_Digest/t_digest.py", "tests/test_session16.py", "benchmarks/benchmark_co3.py"],
+        "module": "Module 3: Probabilistic Data Structures",
+        "complexity": "Amortized compression cost depends on centroid count; the compressed summary is bounded by the configured scale and quantile queries scan centroids.",
+        "test_files": ["tests/test_session16.py"],
+        "source": "User-provided Phase 3 requirements in the pasted project request.",
+    },
+    17: {
+        "title": "Session 17: MinHash, LSH, and SimHash descriptions",
+        "description": "Find likely near-duplicate descriptions and compare candidates with exact shingle Jaccard similarity.",
+        "objective": "Measure similarity estimates and candidate recall against a brute-force small-catalogue oracle.",
+        "implementation": "Word-trigram MinHash signatures feed banded LSH; SimHash supplies Hamming-distance candidates, then exact Jaccard verifies each pair.",
+        "concepts": ["Shingles", "Jaccard similarity", "MinHash signature", "LSH bands", "SimHash Hamming distance"],
+        "tasks": ["Index product descriptions.", "Inspect LSH and SimHash candidates.", "Compare candidate matches with all-pairs exact similarity and a known near-copy fixture."],
+        "acceptance": ["A near-copy fixture is detected.", "Returned catalogue matches pass exact Jaccard verification.", "Candidate recall and pairwise oracle work are reported."],
+        "deliverables": ["CO3/Session_17_MinHash_LSH_SimHash/similarity.py", "tests/test_session17.py", "benchmarks/benchmark_co3.py"],
+        "module": "Module 3: Probabilistic Data Structures",
+        "complexity": "Signature construction O(P·S); LSH bucket work depends on collisions. The brute-force validation oracle is O(D²) pairs.",
+        "test_files": ["tests/test_session17.py"],
+        "source": "User-provided Phase 3 requirements in the pasted project request.",
+    },
+    18: {
+        "title": "Session 18: Misra-Gries and Space-Saving heavy hitters",
+        "description": "Summarize frequent queries and product engagement events with bounded candidate counters.",
+        "objective": "Compare bounded-space candidates and approximate counts with exact top-frequency results.",
+        "implementation": "Misra-Gries decrements a full counter set; Space-Saving replaces the current minimum and records its error.",
+        "concepts": ["Frequency streams", "Candidate guarantees", "Counter replacement", "Overestimate bounds"],
+        "tasks": ["Process search-query and product-event streams.", "Compare both summaries with exact top-k counters.", "Measure memory and validate candidate/error guarantees."],
+        "acceptance": ["Every key above N/(k+1) appears in Misra-Gries candidates.", "Space-Saving estimates and error bounds match the exact fixture.", "Query and product event streams are reported separately."],
+        "deliverables": ["CO3/Session_18_Heavy_Hitters/heavy_hitters.py", "tests/test_session18.py", "benchmarks/benchmark_co3.py"],
+        "module": "Module 3: Probabilistic Data Structures",
+        "complexity": "O(1) expected update with O(k) counters; listing candidates costs O(k log k).",
+        "test_files": ["tests/test_session18.py"],
+        "source": "User-provided Phase 3 requirements in the pasted project request.",
+    },
 }
 
 
@@ -309,6 +393,7 @@ def build_roadmap(completion_checks: dict[int, bool] | None = None) -> list[dict
         end = start + 5
         phase_sessions = []
         prior_phase2_checks_pass = True
+        prior_phase3_checks_pass = True
         for session_number in range(start, end + 1):
             if session_number in SESSION_DETAILS:
                 session = {"number": session_number, **SESSION_DETAILS[session_number]}
@@ -318,6 +403,12 @@ def build_roadmap(completion_checks: dict[int, bool] | None = None) -> list[dict
                         "completed" if passed else "active" if prior_phase2_checks_pass else "upcoming"
                     )
                     prior_phase2_checks_pass = prior_phase2_checks_pass and passed
+                elif 13 <= session_number <= 18:
+                    passed = bool(completion_checks and completion_checks.get(session_number))
+                    session["status"] = (
+                        "completed" if passed else "active" if prior_phase3_checks_pass else "upcoming"
+                    )
+                    prior_phase3_checks_pass = prior_phase3_checks_pass and passed
                 session.setdefault("module", PHASE_TITLES[phase_number - 1])
                 session.setdefault("problem", session["objective"])
                 session.setdefault("why", session["description"])
@@ -346,6 +437,12 @@ def build_roadmap(completion_checks: dict[int, bool] | None = None) -> list[dict
             phase_status = (
                 "completed"
                 if completion_checks and all(completion_checks.get(number, False) for number in range(7, 13))
+                else "active"
+            )
+        elif phase_number == 3:
+            phase_status = (
+                "completed"
+                if completion_checks and all(completion_checks.get(number, False) for number in range(13, 19))
                 else "active"
             )
         phases.append(

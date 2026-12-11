@@ -47,6 +47,29 @@ function renderAlgorithmMetrics() {
   el("metrics").innerHTML = metrics.map(([label, value, note]) => `<article class="metric"><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong><span>${escapeHtml(note)}</span></article>`).join("");
   el("catalogue-version").textContent = catalogue.version_id;
 }
+function renderPhase3() {
+  const phase3 = state.data.phase3;
+  const bloom = phase3.session13;
+  const hll = phase3.session14;
+  const cms = phase3.session15;
+  const digest = phase3.session16;
+  const similarity = phase3.session17;
+  const heavy = phase3.session18;
+  const percent = (value) => `${(Number(value) * 100).toFixed(2)}%`;
+  const percentileText = digest.percentiles.map((row) => `${row.percentile} ${Number(row.estimate_ms).toFixed(3)} ms`).join(" · ");
+  const queryRows = cms.top_queries.slice(0, 3).map((row) => `<li><strong>${escapeHtml(row.query)}</strong><span>~${Number(row.estimated_count)} (${Number(row.exact_count)} exact)</span></li>`).join("");
+  const queryHeavy = heavy.queries.space_saving_top.slice(0, 3).map((row) => `${escapeHtml(row.item)} (${Number(row.estimate)} est.)`).join(" · ");
+  const productHeavy = heavy.products.space_saving_top.slice(0, 3).map((row) => `${escapeHtml(row.item)} (${Number(row.estimate)} est.)`).join(" · ");
+  const cards = [
+    ["Bloom filter · catalogue IDs", `${bloom.catalogue_size} products`, `${Number(bloom.false_positives)} / ${Number(bloom.false_positive_probes)} absent probes passed the filter; ${percent(bloom.theoretical_false_positive_rate)} theoretical FPR · ${Number(bloom.bit_storage_bytes)} bytes of bits.`, bloom.acceptance_passed],
+    ["HyperLogLog · visitors", `~${Number(hll.estimated_unique_visitors).toFixed(1)} unique`, `${Number(hll.exact_unique_visitors)} exact IDs across ${Number(hll.event_count)} events · ${percent(hll.relative_error)} relative error · ${Number(hll.memory_estimate_bytes)} bytes.`, hll.acceptance_passed],
+    ["Count-Min Sketch · searches", `${Number(cms.query_stream_count)} search events`, `<ul>${queryRows}</ul>Query rows include sketch estimates and exact fixture counts.`, cms.acceptance_passed],
+    ["t-digest · search latency", percentileText, `${Number(digest.sample_count)} measured samples · ${Number(digest.centroid_count)} centroids · source: ${escapeHtml(digest.source)}.`, digest.acceptance_passed],
+    ["MinHash / LSH / SimHash · descriptions", `${similarity.detected_catalogue_pairs.length} catalogue matches`, `${Number(similarity.brute_force_pairs_checked)} exact pairs checked · near-copy validation ${similarity.near_copy_fixture.detected ? "passed" : "failed"} · candidate recall ${similarity.candidate_recall_against_oracle == null ? "n/a (no exact matches)" : percent(similarity.candidate_recall_against_oracle)}.`, similarity.acceptance_passed],
+    ["Heavy hitters · popular activity", `${Number(heavy.k)} bounded counters`, `Queries: ${queryHeavy || "no candidates"}<br/>Product views/purchases: ${productHeavy || "no candidates"}.`, heavy.acceptance_passed],
+  ];
+  el("phase3-cards").innerHTML = cards.map(([label, value, note, passed]) => `<article class="phase3-card"><div class="phase3-card-head"><small>${escapeHtml(label)}</small><span class="phase3-check ${passed ? "ok" : "bad"}">${passed ? "Verified" : "Review"}</span></div><strong>${value}</strong><div class="phase3-note">${note}</div></article>`).join("");
+}
 function renderProducts(filter = "") {
   const products = state.data.catalogue.products.filter((product) => `${product.product_id} ${product.title} ${product.brand || ""} ${product.description} ${product.category}`.toLowerCase().includes(filter.toLowerCase()));
   el("product-rows").innerHTML = products.map((product) => `<tr data-product="${escapeHtml(product.product_id)}">
@@ -74,7 +97,7 @@ function renderSessionStatus() {
   }).join("");
 }
 function render() {
-  renderStorefront(); renderAlgorithmMetrics(); renderProducts(); renderSalesChart(); renderSessionStatus();
+  renderStorefront(); renderAlgorithmMetrics(); renderPhase3(); renderProducts(); renderSalesChart(); renderSessionStatus();
   loadSalesRange(2, 9).catch((error) => { el("sales-output").textContent = error.message; });
   loadDistinctRange(0, 20).catch((error) => { el("distinct-output").textContent = error.message; });
 }

@@ -10,7 +10,9 @@ import json
 import mimetypes
 import os
 import threading
+import time
 import uuid
+from collections import deque
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -31,6 +33,8 @@ from src.marketplace_admin import MarketplaceAdminState
 from src.marketplace_store import OrderStore
 from src.offline_analytics import load_view_events, mo_range_distinct
 from src.phase2_services import build_phase2_payload
+from src.phase3_services import build_phase3_payload
+from CO3.Session_13_Bloom_Filters.bloom_filter import BloomFilter
 from src.persistent_catalogue import versioned_cache_key
 from src.suffix_automaton import ProductDescriptionAutomata
 from src.suffix_index import SuffixArrayIndex
@@ -49,6 +53,28 @@ STORE_DIR = Path(os.environ.get("SMART_MARKETPLACE_DATA_DIR", PROJECT_ROOT / "da
 ADMIN_STATE = MarketplaceAdminState(persist_path=STORE_DIR / "catalogue.json")
 ORDER_STORE = OrderStore(STORE_DIR / "orders.json")
 ORDER_LOCK = threading.RLock()
+SEARCH_LATENCY_LOCK = threading.Lock()
+SEARCH_LATENCIES_MS: deque[float] = deque(maxlen=2048)
+BLOOM_CACHE_LOCK = threading.Lock()
+BLOOM_CACHE_KEY: tuple[int, str] | None = None
+BLOOM_CACHE: BloomFilter | None = None
+
+
+def _catalogue_bloom_filter() -> BloomFilter:
+    """Return a Bloom filter cached for the current in-process catalogue version."""
+    global BLOOM_CACHE_KEY, BLOOM_CACHE
+    cache_key = (id(ADMIN_STATE), ADMIN_STATE.version_id)
+    if BLOOM_CACHE is not None and BLOOM_CACHE_KEY == cache_key:
+        return BLOOM_CACHE
+    with BLOOM_CACHE_LOCK:
+        if BLOOM_CACHE is None or BLOOM_CACHE_KEY != cache_key:
+            products = ADMIN_STATE.products()
+            bloom = BloomFilter(max(1, len(products)), false_positive_rate=0.01)
+            for product in products:
+                bloom.add(str(product["product_id"]))
+            BLOOM_CACHE = bloom
+            BLOOM_CACHE_KEY = cache_key
+    return BLOOM_CACHE
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -115,6 +141,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._handle_range_analytics(parse_qs(parsed.query))
             elif route == "/api/analytics/distinct":
                 self._handle_distinct_analytics(parse_qs(parsed.query))
+            elif route == "/api/analytics/probabilistic":
+                self._handle_probabilistic_analytics()
             elif route == "/api/search/substring":
                 self._handle_substring_search(parse_qs(parsed.query))
             elif route == "/api/search":
@@ -248,10 +276,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def _handle_admin_data(self) -> None:
         products = ADMIN_STATE.products()
         phase2 = build_phase2_payload(products=products)
+        with SEARCH_LATENCY_LOCK:
+            latency_samples = list(SEARCH_LATENCIES_MS)
+        phase3 = build_phase3_payload(products=products, latency_samples_ms=latency_samples or None)
         self._send_json(
             {
                 "catalogue": {"version_id": ADMIN_STATE.version_id, "products": products},
                 "analytics": phase2,
+                "phase3": phase3,
                 "storefront": self._storefront_analytics(products),
                 "cache_key_example": versioned_cache_key(
                     ADMIN_STATE.version_id, "wireless", {"category": "Electronics"}
@@ -350,6 +382,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
             }
         )
 
+    def _handle_probabilistic_analytics(self) -> None:
+        with SEARCH_LATENCY_LOCK:
+            latency_samples = list(SEARCH_LATENCIES_MS)
+        self._send_json({
+            "catalogue_version_id": ADMIN_STATE.version_id,
+            **build_phase3_payload(
+                products=ADMIN_STATE.products(), latency_samples_ms=latency_samples or None
+            ),
+        })
+
     def _handle_substring_search(self, query: dict[str, list[str]]) -> None:
         text_query = query.get("q", [""])[0]
         algorithm = query.get("algorithm", ["suffix_array"])[0]
@@ -373,6 +415,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _handle_marketplace_search(self, query: dict[str, list[str]]) -> None:
         catalogue = ADMIN_STATE.products()
+        started_at = time.perf_counter_ns()
         min_price = self._optional_price(query, "min_price")
         price_below = self._optional_price(query, "price_below")
         max_price = self._optional_price(query, "max_price")
@@ -394,6 +437,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             in_stock_only=in_stock_only,
             sort=query.get("sort", ["relevance" if query.get("query", [""])[0].strip() else "featured"])[0],
         )
+        elapsed_ms = (time.perf_counter_ns() - started_at) / 1_000_000
+        with SEARCH_LATENCY_LOCK:
+            SEARCH_LATENCIES_MS.append(elapsed_ms)
         self._send_json(
             {
                 "products": products,
@@ -408,6 +454,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _handle_marketplace_product(self, encoded_product_id: str) -> None:
         product_id = unquote(encoded_product_id)
+        if not _catalogue_bloom_filter().might_contain(product_id):
+            self._send_json({"error": f"Product {product_id!r} was not found."}, status=404)
+            return
         product = next((row for row in ADMIN_STATE.products() if str(row["product_id"]) == product_id), None)
         if product is None:
             self._send_json({"error": f"Product {product_id!r} was not found."}, status=404)

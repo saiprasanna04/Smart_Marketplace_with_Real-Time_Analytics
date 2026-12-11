@@ -56,7 +56,7 @@ function showToast(message) {
 function setRouteFromHash() {
   const raw = window.location.hash.replace(/^#/, "");
   const [route, session] = raw.split("/");
-  if (route === "workspace" && Number(session) >= 1 && Number(session) <= 12) {
+  if (route === "workspace" && Number(session) >= 1 && Number(session) <= 18) {
     state.selectedSession = Number(session);
   }
   state.route = navNames[route] ? route : "overview";
@@ -79,9 +79,12 @@ function updateShell() {
   }
   const phase1 = state.data.roadmap[0].sessions.slice(0, 6);
   const phase2 = state.data.roadmap[1].sessions.slice(0, 6);
+  const phase3 = state.data.roadmap[2].sessions.slice(0, 6);
   document.getElementById("session-links").innerHTML = `<small class="session-group-label">PHASE 1 · SESSIONS 1–6</small>${phase1.map((session) =>
     `<button data-session="${session.number}" aria-label="Open session ${session.number}"><span>S${String(session.number).padStart(2, "0")}</span>${escapeHtml(session.title.replace(/^Session \d+: /, ""))}</button>`
   ).join("")}<small class="session-group-label">PHASE 2 · SESSIONS 7–12</small>${phase2.map((session) =>
+    `<button data-session="${session.number}" aria-label="Open session ${session.number}"><span>S${String(session.number).padStart(2, "0")}</span>${escapeHtml(session.title.replace(/^Session \d+: /, ""))}</button>`
+  ).join("")}<small class="session-group-label">PHASE 3 · SESSIONS 13–18</small>${phase3.map((session) =>
     `<button data-session="${session.number}" aria-label="Open session ${session.number}"><span>S${String(session.number).padStart(2, "0")}</span>${escapeHtml(session.title.replace(/^Session \d+: /, ""))}</button>`
   ).join("")}`;
   document.querySelectorAll(".session-links button").forEach((button) => {
@@ -150,10 +153,10 @@ function renderOverview() {
   </section>
   <section><div class="section-heading"><div><h2>Project phases</h2><p>Six connected stages from baseline analysis to production retrieval.</p></div><a class="text-link" href="#roadmap">Open full roadmap →</a></div><div class="phase-grid">${phases}</div></section>
   <section class="two-column">
-    <article class="panel"><div class="panel-head"><div><h2>Milestone tracker</h2><p>Current state from the project brief and available artifacts.</p></div><span class="badge badge-${project.milestone.status === "Complete" ? "completed" : "active"}">${project.milestone.status === "Complete" ? "M2 COMPLETE" : "M2 ACTIVE"}</span></div>
+    <article class="panel"><div class="panel-head"><div><h2>Milestone tracker</h2><p>Current state from the project brief and available artifacts.</p></div><span class="badge badge-${project.milestone.status === "Complete" ? "completed" : "active"}">${escapeHtml(project.milestone.name.split(" ")[0])} ${project.milestone.status === "Complete" ? "COMPLETE" : "ACTIVE"}</span></div>
       <div class="milestone-line"><span class="milestone-icon">01</span><div><strong>M1 · Algorithm Engineering foundation</strong><p>Sessions 1–6 remain verified with their original implementations, tests, and report evidence.</p></div></div>
       <div class="milestone-line"><span class="milestone-icon">02</span><div><strong>M2 · Advanced Data Structures</strong><p>Sessions 7–12 are integrated with the product catalogue, version history, category tree, and simulated event stream.</p></div></div>
-      <div class="milestone-line"><span class="milestone-icon">↗</span><div><strong>Next: Phase 3</strong><p>Sessions 13–36 remain upcoming pending their authoritative curriculum.</p></div></div>
+      <div class="milestone-line"><span class="milestone-icon">03</span><div><strong>M3 · Probabilistic Data Structures</strong><p>Sessions 13–18 connect catalogue membership, event summaries, response-time percentiles, and description similarity to the marketplace.</p></div></div>
     </article>
     <article class="panel"><div class="panel-head"><div><h2>Phase status</h2><p>Upcoming work is kept separate from completed sessions.</p></div></div><div class="status-list">
       ${roadmap.map((phase) => `<div class="status-row"><div><strong>Phase ${phase.number}</strong><small>${escapeHtml(phase.title)}</small></div>${statusBadge(phase.status)}</div>`).join("")}
@@ -173,8 +176,8 @@ function renderRoadmap() {
       ${sessionRows}
     </article>`;
   }).join("");
-  return `${pageHead("36-session roadmap", "Project roadmap", "Browse all six phases and inspect completed work through Session 12. Later sessions stay upcoming until their source curriculum is available.")}
-    <div class="roadmap-note">Session 7–12 content follows the requirements supplied in the project brief. The referenced official PDF was not present in the available attachments; Sessions 13–36 remain upcoming.</div>
+  return `${pageHead("36-session roadmap", "Project roadmap", "Browse all six phases and inspect live-verified work through Session 18.")}
+    <div class="roadmap-note">Phase 3 follows the six session requirements supplied in the project request. Its implementation, tests, measurements, and limitations are summarized in CO3/README.md.</div>
     <section class="phase-list" style="margin-top:13px">${phases}</section>`;
 }
 
@@ -198,19 +201,19 @@ function searchOutputHtml(result, heading = "Live search output") {
 }
 
 function renderWorkspace() {
-  const sessions = state.data.roadmap.slice(0, 2).flatMap((phase) => phase.sessions);
+  const sessions = state.data.roadmap.slice(0, 3).flatMap((phase) => phase.sessions);
   const session = sessions.find((item) => item.number === state.selectedSession) || sessions[0];
   const phase = state.data.roadmap[Math.floor((session.number - 1) / 6)];
-  const phaseSessionData = session.number >= 7 ? state.data.phase2[`session${session.number}`] : null;
+  const phaseSessionData = session.number >= 13 ? state.data.phase3[`session${session.number}`] : session.number >= 7 ? state.data.phase2[`session${session.number}`] : null;
   const session1Result = session.number === 1 ? { ...state.data.session1.default_search, oracle_passed: true } : null;
   const switcher = sessions.map((item) => `<button class="${item.number === session.number ? "active" : ""}" data-workspace-session="${item.number}"><small>SESSION ${String(item.number).padStart(2, "0")} · ${item.status.toUpperCase()}</small>${escapeHtml(item.title)}</button>`).join("");
   const demo = renderSessionDemo(session, phaseSessionData);
-  const benchmarkRows = (state.data.phase2.benchmarks || []).filter((row) => Number(row.session) === session.number);
+  const benchmarkRows = (session.number >= 13 ? state.data.phase3.benchmarks || [] : state.data.phase2.benchmarks || []).filter((row) => Number(row.session) === session.number);
   const benchmarkPanel = benchmarkRows.length
     ? `<article class="panel"><h3>Measured benchmark</h3><div class="table-wrap"><table><thead><tr><th>Algorithm</th><th>Input</th><th>Time</th><th>Operations</th><th>Memory estimate</th><th>Oracle</th></tr></thead><tbody>${benchmarkRows.map((row) => `<tr><td>${escapeHtml(row.algorithm)}</td><td>${number(row.input_size)}</td><td>${Number(row.median_time_ms).toFixed(4)} ms</td><td>${number(row.operations)}</td><td>${number(row.memory_estimate_bytes)} B</td><td>${row.correctness === "true" ? "Passed" : "Review"}</td></tr>`).join("")}</tbody></table></div><p class="tiny">Time is the recorded local median. Memory is an object-size estimate unless the session report says otherwise.</p></article>`
     : `<article class="panel"><h3>Time and memory benchmarks</h3><p class="detail-copy">${session.number <= 6 ? "See the existing M1 benchmark evidence listed below; the original measured data remains unchanged." : "No reproducible benchmark row is available yet."}</p>${session.number <= 6 ? detailList(session.deliverables.filter((item) => item.includes("benchmark") || item.includes("Benchmark") || item.includes("report"))) : ""}</article>`;
   const statusData = phaseSessionData?.acceptance_passed;
-  const inputFixture = session.number === 1 ? "20-record hand-trace and 1,000-product deterministic catalogue." : session.number >= 7 ? state.data.phase2.event_data.source + " and data/products.csv." : "Existing Session 1 fixtures and the recorded Session 1–6 benchmark workloads.";
+  const inputFixture = session.number === 1 ? "20-record hand-trace and 1,000-product deterministic catalogue." : session.number >= 13 ? "Current data/products.csv catalogue and anonymous data/events.csv marketplace activity." : session.number >= 7 ? state.data.phase2.event_data.source + " and data/products.csv." : "Existing Session 1 fixtures and the recorded Session 1–6 benchmark workloads.";
   const expectedResult = session.number === 7 ? "Days 3–9 sales equals the direct sum; the indexed stock range equals its naive array oracle." : session.number === 8 ? "V0, V1, and V2 preserve independent stock values; version IDs differ in the cache key." : session.number === 9 ? "Exact substring offsets match direct scanning and cannot cross document sentinels." : session.number === 10 ? "Suffix-automaton membership and occurrence counts agree with Session 9." : session.number === 11 ? "Static HLD and dynamic link-cut path sums match naive traversal." : session.number === 12 ? "Offline distinct-product counts equal direct set counts for all fixed event ranges." : session.acceptance.join(" ");
   const actualResult = session.number === 1 ? searchOutputHtml(session1Result, "Current baseline · 20 records") : phaseSessionData ? renderSessionActual(session, phaseSessionData) : `<p class="detail-copy">Acceptance status is supported by the existing M1 source, test files, and evidence artifacts.</p>`;
   const checksHtml = session.acceptance.map((item) => `<li><span class="checkmark">${statusData === false ? "!" : "✓"}</span>${escapeHtml(item)}</li>`).join("");
@@ -236,6 +239,7 @@ function renderWorkspace() {
 }
 
 function renderSessionDemo(session, data) {
+  if (session.number >= 13 && session.number <= 18) return renderPhase3SessionDemo(session.number, data);
   if (session.number === 1) return `<article class="panel session-demo"><div class="panel-head"><div><h3>Live linear-search acceptance check</h3><p>Run the strict in-stock price query against either real Session 1 fixture.</p></div><span class="badge badge-neutral">LIMIT: ₹60,000</span></div>
     <div class="session-demo-controls"><div class="control-group"><label for="session-dataset">Catalogue</label><select id="session-dataset"><option value="hand_trace">20-record hand-trace</option><option value="products_1000">1,000-product catalogue</option></select></div>
       <div class="control-group"><label for="session-price">Price limit (₹, exclusive)</label><input id="session-price" type="number" min="0" step="0.01" value="${state.sessionSearch?.price_limit ?? state.data.session1.price_limit}" /></div>
@@ -249,7 +253,24 @@ function renderSessionDemo(session, data) {
   return "";
 }
 
+function renderPhase3SessionDemo(sessionNumber, data) {
+  if (sessionNumber === 13) return `<article class="panel session-demo"><div class="panel-head"><div><h3>Catalogue Bloom filter</h3><p>Check IDs in the current catalogue before exact product lookup.</p></div>${statusBadge(data.acceptance_passed ? "completed" : "active")}</div><div class="counter-grid"><div class="counter"><small>Products</small><strong>${number(data.catalogue_size)}</strong></div><div class="counter"><small>Bit storage</small><strong>${number(data.bit_storage_bytes)} B</strong></div><div class="counter"><small>Observed false positives</small><strong>${number(data.false_positives)} / ${number(data.false_positive_probes)}</strong></div><div class="counter"><small>Theoretical FPR</small><strong>${(data.theoretical_false_positive_rate * 100).toFixed(2)}%</strong></div></div><div class="search-output">Inserted IDs rejected: ${number(data.false_negatives)} · exact set comparison passed: ${data.acceptance_passed ? "yes" : "no"}.</div></article>`;
+  if (sessionNumber === 14) return `<article class="panel session-demo"><div class="panel-head"><div><h3>HyperLogLog visitor count</h3><p>Estimate unique anonymous IDs from the recorded event stream.</p></div>${statusBadge(data.acceptance_passed ? "completed" : "active")}</div><div class="counter-grid"><div class="counter"><small>Estimated visitors</small><strong>${Number(data.estimated_unique_visitors).toFixed(1)}</strong></div><div class="counter"><small>Exact visitors</small><strong>${number(data.exact_unique_visitors)}</strong></div><div class="counter"><small>Relative error</small><strong>${(data.relative_error * 100).toFixed(2)}%</strong></div><div class="counter"><small>Registers / memory</small><strong>${number(data.register_count)} / ${number(data.memory_estimate_bytes)} B</strong></div></div><div class="search-output">Expected relative standard error: ${(data.relative_standard_error * 100).toFixed(2)}%.</div></article>`;
+  if (sessionNumber === 15) return `<article class="panel session-demo"><div class="panel-head"><div><h3>Count-Min Sketch frequencies</h3><p>Approximate query and product-event counts compared with exact fixture counts.</p></div>${statusBadge(data.acceptance_passed ? "completed" : "active")}</div><div class="table-wrap"><table><thead><tr><th>Search query</th><th>Estimate</th><th>Exact</th></tr></thead><tbody>${data.top_queries.map((row) => `<tr><td>${escapeHtml(row.query)}</td><td>${number(row.estimated_count)}</td><td>${number(row.exact_count)}</td></tr>`).join("")}</tbody></table></div><p class="tiny">Query sketch: ${number(data.query_sketch.memory_estimate_bytes)} B · error bound ${Number(data.query_sketch.additive_error_bound).toFixed(2)} · product-event sketch ${number(data.product_sketch.memory_estimate_bytes)} B.</p></article>`;
+  if (sessionNumber === 16) return `<article class="panel session-demo"><div class="panel-head"><div><h3>t-digest search latency</h3><p>Approximate quantiles from ${number(data.sample_count)} ${escapeHtml(data.source)}.</p></div>${statusBadge(data.acceptance_passed ? "completed" : "active")}</div><div class="counter-grid">${data.percentiles.map((row) => `<div class="counter"><small>${escapeHtml(row.percentile)} estimated / exact</small><strong>${Number(row.estimate_ms).toFixed(3)} / ${Number(row.exact_ms).toFixed(3)} ms</strong></div>`).join("")}</div><div class="search-output">${number(data.centroid_count)} centroids · ${number(data.memory_estimate_bytes)} B estimated memory.</div></article>`;
+  if (sessionNumber === 17) return `<article class="panel session-demo"><div class="panel-head"><div><h3>Product description similarity</h3><p>MinHash and LSH/SimHash propose candidates; exact Jaccard verifies catalogue pairs.</p></div>${statusBadge(data.acceptance_passed ? "completed" : "active")}</div><div class="counter-grid"><div class="counter"><small>Catalogue candidates</small><strong>${number(data.combined_candidate_pairs)}</strong></div><div class="counter"><small>Exact pairs checked</small><strong>${number(data.brute_force_pairs_checked)}</strong></div><div class="counter"><small>Verified similar pairs</small><strong>${number(data.detected_catalogue_pairs.length)}</strong></div><div class="counter"><small>Near-copy fixture</small><strong>${data.near_copy_fixture.detected ? "Detected" : "Missed"}</strong></div></div><div class="search-output">Fixture Jaccard ${Number(data.near_copy_fixture.exact_jaccard).toFixed(3)} · MinHash ${Number(data.near_copy_fixture.minhash_estimate).toFixed(3)} · SimHash Hamming distance ${number(data.near_copy_fixture.simhash_hamming_distance)}.</div></article>`;
+  const queries = data.queries.space_saving_top.slice(0, 3).map((row) => `${escapeHtml(row.item)} ~${number(row.estimate)}`).join(" · ");
+  const products = data.products.space_saving_top.slice(0, 3).map((row) => `${escapeHtml(row.item)} ~${number(row.estimate)}`).join(" · ");
+  return `<article class="panel session-demo"><div class="panel-head"><div><h3>Misra-Gries and Space-Saving</h3><p>Bounded summaries for frequently searched queries and viewed or purchased products.</p></div>${statusBadge(data.acceptance_passed ? "completed" : "active")}</div><div class="counter-grid"><div class="counter"><small>Counter budget</small><strong>${number(data.k)} per stream</strong></div><div class="counter"><small>Queries processed</small><strong>${number(data.queries.stream_size)}</strong></div><div class="counter"><small>Product events</small><strong>${number(data.products.stream_size)}</strong></div><div class="counter"><small>Space-Saving bounds</small><strong>${data.space_saving_error_bounds_hold ? "Passed" : "Failed"}</strong></div></div><div class="search-output">Top queries: ${queries || "none"}<br/>Product activity: ${products || "none"}.</div></article>`;
+}
+
 function renderSessionActual(session, data) {
+  if (session.number === 13) return `<p class="detail-copy">The filter has ${number(data.bit_count)} bits and ${number(data.hash_count)} hashes for ${number(data.catalogue_size)} IDs. It returned no false negatives and measured ${number(data.false_positives)} false positives over ${number(data.false_positive_probes)} absent IDs.</p><p class="tiny">Bloom estimate: ${number(data.memory_estimate_bytes)} B; exact set estimate: ${number(data.exact_set_memory_bytes)} B. Positive lookups receive an exact catalogue check.</p>`;
+  if (session.number === 14) return `<p class="detail-copy">HyperLogLog estimated ${Number(data.estimated_unique_visitors).toFixed(2)} unique visitors; the exact fixture count is ${number(data.exact_unique_visitors)}.</p><p class="tiny">Relative error ${Number(data.relative_error * 100).toFixed(2)}%; ${number(data.register_count)} registers use about ${number(data.memory_estimate_bytes)} B.</p>`;
+  if (session.number === 15) return `<p class="detail-copy">Count-Min Sketch reports ${number(data.query_stream_count)} queries and ${number(data.product_event_count)} product events. Its top query estimates were compared with exact counts.</p><p class="tiny">Query estimate memory ${number(data.query_sketch.memory_estimate_bytes)} B versus exact Counter ${number(data.query_sketch.exact_counter_memory_bytes)} B. Maximum observed top-item overcount: ${number(data.maximum_top_item_overcount)}.</p>`;
+  if (session.number === 16) return `<p class="detail-copy">${escapeHtml(data.source)} produced ${number(data.sample_count)} timing samples and ${number(data.centroid_count)} centroids.</p><p class="tiny">${data.percentiles.map((row) => `${row.percentile}: ${Number(row.estimate_ms).toFixed(3)} ms estimated, ${Number(row.exact_ms).toFixed(3)} ms exact`).join(" · ")}. Digest memory ${number(data.memory_estimate_bytes)} B; exact sample list ${number(data.exact_sample_memory_bytes)} B.</p>`;
+  if (session.number === 17) return `<p class="detail-copy">The catalogue produced ${number(data.combined_candidate_pairs)} combined candidates and ${number(data.detected_catalogue_pairs.length)} exact-verified similar pairs; all ${number(data.brute_force_pairs_checked)} pairs were checked by the small-catalogue oracle.</p><p class="tiny">Near-copy fixture detected: ${data.near_copy_fixture.detected ? "yes" : "no"}; exact Jaccard ${Number(data.near_copy_fixture.exact_jaccard).toFixed(3)}, MinHash ${Number(data.near_copy_fixture.minhash_estimate).toFixed(3)}, SimHash distance ${number(data.near_copy_fixture.simhash_hamming_distance)}.</p>`;
+  if (session.number === 18) return `<p class="detail-copy">Misra-Gries and Space-Saving processed ${number(data.queries.stream_size)} queries and ${number(data.products.stream_size)} product activity events using ${number(data.k)} counters per summary.</p><p class="tiny">Misra-Gries threshold candidates: ${data.misra_gries_guaranteed_query_candidates_present && data.misra_gries_guaranteed_product_candidates_present ? "passed" : "failed"}; Space-Saving error bounds: ${data.space_saving_error_bounds_hold ? "passed" : "failed"}. Memory is reported for each summary.</p>`;
   if (session.number === 7) return `<div class="counter-grid"><div class="counter"><small>Daily bins</small><strong>${number(data.daily_sales.length)}</strong></div><div class="counter"><small>Sales Days 3–9</small><strong>${currency(data.sales_query.sales_inr)}</strong></div><div class="counter"><small>Fenwick accesses</small><strong>${number(data.fenwick_operations)}</strong></div><div class="counter"><small>Range stock total</small><strong>${number(data.stock_adjustment.after_total)}</strong></div></div><p class="tiny">Sales and stock each matched the direct array oracle.</p>`;
   if (session.number === 8) return `<div class="table-wrap"><table><thead><tr><th>Snapshot</th><th>Products</th><th>P1001 stock</th><th>P1002 stock</th><th>Full-copy entries</th><th>Copy-on-write bytes</th><th>Path-copy bytes</th></tr></thead><tbody>${data.versions.map((row, index) => { const memory = data.memory_growth[index]; return `<tr><td>${escapeHtml(row.version_id)}</td><td>${number(row.products)}</td><td>${number(row.P1001_stock)}</td><td>${number(row.P1002_stock)}</td><td>${number(memory.copy_on_write_snapshot_entries)}</td><td>${number(memory.copy_on_write_estimate_bytes)}</td><td>${number(memory.path_copy_shared_estimate_bytes)}</td></tr>`; }).join("")}</tbody></table></div><p class="tiny">Fat-node history estimate: ${number(data.memory_estimate_bytes.fat_node_histories)} B. These are recursive Python object-size estimates and count shared objects once.</p>`;
   if (session.number === 9) return `<p class="detail-copy">Query <strong>${escapeHtml(data.query)}</strong> returned ${number(data.matches.length)} offsets. Suffix-array prefix: <span class="mono">${escapeHtml(data.suffix_array_prefix.join(", "))}</span></p><p class="tiny">LCP prefix: ${escapeHtml(data.lcp_prefix.join(", "))}. DC3 is a guided trace only (${data.dc3_trace.algorithm_executed ? "executed" : "not executed"}).</p>`;
@@ -548,7 +569,7 @@ function renderArchitecture() {
   const descriptions = [
     "Exact catalogue search, cost models, hardware-aware measurements, and profiling evidence.",
     "Range analytics, versioned snapshots, description indexes, category paths, and offline event queries.",
-    "Probabilistic structures connect to catalogue lookup and analytics after their curriculum is supplied.",
+    "Bloom, HyperLogLog, Count-Min, t-digest, MinHash/LSH/SimHash, and heavy hitters connect catalogue and event analytics.",
     "Vector similarity connects to exact description search after its curriculum is supplied.",
     "Streaming methods connect to the anonymous marketplace event stream after its curriculum is supplied.",
     "Production retrieval connects verified catalogue and analytics services to the final marketplace system.",
@@ -557,15 +578,14 @@ function renderArchitecture() {
   return `${pageHead("System view", "Architecture", "How catalogue data and marketplace activity connect across all six phases.")}
     <div class="system-output"><h3>Marketplace inputs</h3><p>Versioned product catalogue records and simulated anonymous search, view, and purchase events enter the system.</p></div>
     <div class="architecture-flow">${phases}</div>
-    <div class="system-output"><h3>Verified system foundation</h3><p>Sessions 1–12 provide exact catalogue search, persistent snapshots, phrase search, category path aggregates, and historical event analytics. Phases 3–6 remain upcoming.</p></div>
-    <p class="architecture-note">Session-level work for Phases 3–6 remains upcoming until their authoritative curriculum is available.</p>`;
+    <div class="system-output"><h3>Verified system foundation</h3><p>Sessions 1–18 provide exact catalogue search, persistent snapshots, phrase search, category path aggregates, probabilistic event summaries, latency percentiles, and description similarity.</p></div>`;
 }
 
 function wireRoadmap() {
   document.querySelectorAll(".session-row").forEach((row) => {
     row.addEventListener("click", () => {
       const session = Number(row.dataset.session);
-      if (session >= 1 && session <= 12) {
+      if (session >= 1 && session <= 18) {
         state.selectedSession = session;
         window.location.hash = `workspace/${session}`;
       } else {

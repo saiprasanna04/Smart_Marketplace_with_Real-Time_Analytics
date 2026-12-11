@@ -355,3 +355,5 @@ td small { display: block; max-width: 320px; margin-top: 3px; color: #6e879c; fo
   .arch-node { grid-template-columns: 34px minmax(0,1fr); padding: 11px; }
   .arch-range { grid-column: 2; }
 }
+
+.sidebar{overflow-y:auto}.brand-copy{max-width:165px;letter-spacing:.02em}.brand-copy strong{font-size:9px;line-height:1.25}.brand-copy small{font-size:7px;letter-spacing:.09em}

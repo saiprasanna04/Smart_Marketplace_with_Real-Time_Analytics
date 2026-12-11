@@ -14,6 +14,7 @@ from dashboard import DashboardHandler
 from src.marketplace_admin import MarketplaceAdminState
 from src.marketplace_store import OrderStore
 from src.phase2_services import build_phase2_payload, load_event_rows
+from src.phase3_services import build_phase3_payload
 
 
 class QuietHandler(DashboardHandler):
@@ -37,6 +38,15 @@ class Phase2DataIntegrationTests(unittest.TestCase):
         self.assertTrue(payload["session10"]["suffix_array_agrees"])
         self.assertTrue(payload["session11"]["link_cut_matches_hld"])
         self.assertTrue(payload["session12"]["oracle_passed"])
+
+    def test_phase3_services_compare_all_approximations_with_exact_oracles(self) -> None:
+        payload = build_phase3_payload()
+        self.assertTrue(payload["acceptance_passed"])
+        self.assertTrue(all(payload[f"session{number}"]["acceptance_passed"] for number in range(13, 19)))
+        self.assertEqual(payload["session13"]["false_negatives"], 0)
+        self.assertEqual(payload["session14"]["exact_unique_visitors"], 8)
+        self.assertTrue(payload["session17"]["near_copy_fixture"]["detected"])
+        self.assertTrue(payload["session18"]["space_saving_error_bounds_hold"])
 
 
 class DashboardAPITests(unittest.TestCase):
@@ -85,6 +95,24 @@ class DashboardAPITests(unittest.TestCase):
         status, admin = self.request("GET", "/admin")
         self.assertEqual(status, 200)
         self.assertIn("CATALOGUE &amp; ANALYTICS", admin)
+
+    def test_phase3_analytics_api_and_admin_payload(self) -> None:
+        status, result = self.request("GET", "/api/analytics/probabilistic")
+        self.assertEqual(status, 200)
+        self.assertTrue(result["acceptance_passed"])
+        self.assertEqual(result["session13"]["false_negatives"], 0)
+        self.assertTrue(result["session17"]["near_copy_fixture"]["detected"])
+        status, admin = self.request("GET", "/api/admin/data")
+        self.assertEqual(status, 200)
+        self.assertTrue(admin["phase3"]["acceptance_passed"])
+
+    def test_bloom_filter_short_circuits_absent_product_ids_without_rejecting_real_ids(self) -> None:
+        status, product = self.request("GET", "/api/marketplace/products/P1001")
+        self.assertEqual(status, 200)
+        self.assertEqual(product["product"]["product_id"], "P1001")
+        status, missing = self.request("GET", "/api/marketplace/products/NOT-A-PRODUCT")
+        self.assertEqual(status, 404)
+        self.assertIn("not found", missing["error"])
 
     def test_analytics_and_substring_services_return_oracle_results(self) -> None:
         status, sales = self.request("GET", "/api/analytics/range?start=2&end=9")
