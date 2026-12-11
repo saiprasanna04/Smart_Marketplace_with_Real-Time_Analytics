@@ -1,6 +1,6 @@
 # CO3 — Probabilistic Data Structures (Sessions 13–18)
 
-This phase implements six working algorithms and connects their outputs to the existing Smart Marketplace catalogue, event data, admin analytics, and session workspace. The detailed AEDS plan PDF was not present in the repository; these implementations follow the six requirements in the supplied Phase 3 request.
+This phase implements six working algorithms and connects their outputs to the existing Smart Marketplace catalogue, event data, admin analytics, and session workspace. The uploaded project-detailing DOCX covers only CO1 Sessions 1–6; it does not specify Phase 3. These implementations follow the six requirements in the supplied Phase 3 request.
 
 All event records in `data/events.csv` are deterministic demo data. They do not represent real visitors. Product search events do not include the IDs of returned products, so product popularity uses view and purchase events.
 
